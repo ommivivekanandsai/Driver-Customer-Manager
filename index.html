@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Customer Manager</title>
+  <link rel="icon" type="image/x-icon" href="https://www.lystloc.com/blog/wp-content/uploads/2024/04/5-Best-Field-Marketing-Team-Location-Tracking-Apps.webp">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(120deg, #fffbea, #f7f2e7, #e9f7f3);
+      background-size: 400% 400%;
+      animation: softGradient 20s ease infinite;
+      color: #333;
+    }
+
+    @keyframes softGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      width: 100%;
+      text-align: center;
+      background: #f1c0a7;
+      color: #000000;
+      font-size: 1.8em;
+      font-weight: 600;
+      padding: 20px 0;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    .container {
+      width: 90%;
+      max-width: 900px;
+      margin-top: 30px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      animation: fadeIn 1s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    input {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+      font-size: 1em;
+      flex: 1;
+      min-width: 150px;
+      background: #fffdf6;
+      transition: 0.3s;
+    }
+
+    input:focus {
+      border-color: #9dd9d2;
+      box-shadow: 0 0 8px rgba(157, 217, 210, 0.5);
+    }
+
+    button {
+      padding: 10px 15px;
+      background: #9dd9d2;
+      border: none;
+      border-radius: 8px;
+      color: #333;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: #83c5be;
+      transform: scale(1.05);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    thead {
+      background: #f1dca7;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+
+    tr {
+      transition: all 0.3s ease;
+    }
+
+    tr:hover {
+      background: #f9f9f4;
+      transform: scale(1.01);
+    }
+
+    .status-paid {
+      color: #228b22;
+      font-weight: 600;
+    }
+
+    .status-unpaid {
+      color: #e63946;
+      font-weight: 600;
+    }
+
+    .toggle-btn {
+      background: linear-gradient(90deg, #f7b267, #f79d65);
+      border: none;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      padding: 6px 12px;
+      transition: 0.3s;
+    }
+
+    .toggle-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 12px rgba(247, 157, 101, 0.6);
+    }
+
+    .remaining {
+      margin-top: 20px;
+      background: #fef6e4;
+      border-left: 6px solid #f79d65;
+      padding: 12px 15px;
+      border-radius: 10px;
+      font-size: 1.1em;
+      text-align: center;
+      color: #333;
+    }
+
+    @media (max-width: 600px) {
+      form {
+        flex-direction: column;
+      }
+
+      input, button {
+        width: 100%;
+      }
+
+      th, td {
+        font-size: 0.9em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>Driver Customer Manager</header>
+  <div class="container">
+    <form id="customerForm">
+      <input type="text" id="name" placeholder="Customer Name" required />
+      <input type="date" id="startDate" required />
+      <button type="submit">Add Customer</button>
+    </form>
+
+    <table id="customerTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Start Date</th>
+          <th>Payment Status</th>
+          <th>Last Payment Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="customerBody"></tbody>
+    </table>
+
+    <div class="remaining" id="remaining"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('customerForm');
+    const nameInput = document.getElementById('name');
+    const startDateInput = document.getElementById('startDate');
+    const customerBody = document.getElementById('customerBody');
+    const remainingDiv = document.getElementById('remaining');
+
+    let customers = JSON.parse(localStorage.getItem('customers')) || [];
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      const startDate = startDateInput.value;
+      if (!name || !startDate) return alert('Please fill all fields');
+
+      const newCustomer = {
+        id: Date.now(),
+        name,
+        startDate,
+        paid: false,
+        lastPaid: 'Not Paid Yet'
+      };
+
+      customers.push(newCustomer);
+      saveCustomers();
+      renderCustomers();
+      form.reset();
+    });
+
+    function saveCustomers() {
+      localStorage.setItem('customers', JSON.stringify(customers));
+    }
+
+    function renderCustomers() {
+      customerBody.innerHTML = '';
+      let unpaidCount = 0;
+
+      customers.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.style.animation = "fadeIn 0.5s ease";
+
+        const paymentStatus = c.paid
+          ? `<span class="status-paid">Paid</span>`
+          : `<span class="status-unpaid">Unpaid</span>`;
+
+        if (!c.paid) unpaidCount++;
+
+        tr.innerHTML = `
+          <td>${c.name}</td>
+          <td>${c.startDate}</td>
+          <td>${paymentStatus}</td>
+          <td>${c.lastPaid}</td>
+          <td><button class="toggle-btn" onclick="togglePayment(${c.id})">
+            ${c.paid ? 'Mark Unpaid' : 'Mark Paid'}
+          </button></td>
+        `;
+        customerBody.appendChild(tr);
+      });
+
+      remainingDiv.textContent = unpaidCount === 0
+        ? '✅ All customers have paid this month!'
+        : `⚠️ ${unpaidCount} customer(s) still need to pay.`;
+    }
+
+    function togglePayment(id) {
+      customers = customers.map(c => {
+        if (c.id === id) {
+          c.paid = !c.paid;
+          if (c.paid) {
+            const now = new Date();
+            c.lastPaid = now.toLocaleString();
+          } else {
+            c.lastPaid = 'Not Paid Yet';
+          }
+        }
+        return c;
+      });
+      saveCustomers();
+      renderCustomers();
+    }
+
+    renderCustomers();
+  </script>
+</body>
+</html>
